@@ -42,7 +42,7 @@ async function rpc(action,extra={},sender={id:'testextension',url:'chrome-extens
  assert.deepEqual(store.workspaces[0].urls,['https://example.com/','https://example.net/']);
  assert.equal((await rpc('local-now',{}, {id:'testextension',url:'https://example.com'})).ok,false);
  assert.equal((await rpc('connect')).ok,false,'missing manifest OAuth must fail clearly');
- configured=true;assert.equal((await rpc('connect')).ok,true);assert.equal(calls.length,0,'Connect alone must not upload links');
+ configured=true;const page={id:'testextension',url:'chrome-extension://testextension/drive-connect.html'};assert.equal((await rpc('status',{},page)).ok,true);assert.equal((await rpc('local-now',{},page)).ok,false);assert.equal((await rpc('connect',{},page)).ok,true);assert.equal(calls.length,0,'Connect alone must not upload links');
  assert.equal((await rpc('cloud-now')).ok,true);assert.ok(calls.some(r=>r.uri.includes('uploadType=multipart')&&r.body.includes('example.net')));
  assert.equal((await rpc('cloud-preview')).payload.workspaces[0].id,'remote');
  assert.equal((await rpc('disconnect')).ok,true);

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Visual Scholar · Connect Google Drive</title><link rel="stylesheet" href="drive-connect.css"></head>
+<body><main class="card">
+<div class="brand">VISUAL SCHOLAR <span>SYNC &amp; BACKUP</span></div>
+<h1>Connect Google Drive</h1><p>Save workspace link backups in your own Google Drive. Visual Scholar requests access only to files it creates or is allowed to use. Your local backup remains independent.</p>
+<div class="row"><strong>Browser</strong><span id="provider">Checking…</span></div>
+<div class="row"><strong>Connection</strong><span id="connection">Checking…</span></div>
+<section id="setup" hidden>
+<h2>Developer setup required</h2><p id="setup-text"></p>
+<label for="extension-id">Extension ID</label><div class="field"><input id="extension-id" readonly><button id="copy-id" type="button">Copy</button></div>
+<div id="redirect-section" hidden><label for="redirect-uri">Authorized redirect URI</label><div class="field"><input id="redirect-uri" readonly><button id="copy-redirect" type="button">Copy</button></div></div>
+<a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener noreferrer">Open Google Cloud Clients ↗</a>
+<p>Only the developer configures the public OAuth client once. End users do not enter tokens or client secrets.</p>
+</section>
+<button id="continue" class="primary" type="button" disabled>Continue with Google</button>
+<button id="backup" type="button" disabled>Backup to Drive</button>
+<p id="status" role="status" aria-live="polite"></p>
+<p class="fine">Google opens its own sign-in and consent window. No password, token or private key is requested by Visual Scholar.</p>
+</main><script src="drive-connect.js"></script></body></html>

@@ -68,7 +68,8 @@ async function token(interactive=false){
   if(!await driveConfigured()) throw new Error('Google Drive setup required: configure the OAuth client ID for this browser, reload, then Connect.');
   if(!await chrome.permissions.contains({origins:[DRIVE_ORIGIN]})) throw new Error('Allow the optional Google Drive API permission first.');
   if(isEdgeOAuth())return edgeAccess(interactive);
-  const result=await chrome.identity.getAuthToken({interactive,scopes:[DRIVE_SCOPE]});
+  let result;
+  try{result=await chrome.identity.getAuthToken({interactive,scopes:[DRIVE_SCOPE]});}catch(e){throw new Error('Chrome Google sign-in failed: '+explain(e)+'. Check your Chrome profile, test user, and extension Item ID.');}
   const access=typeof result==='string'?result:result?.token;
   if(!access) throw new Error('Google authorization unavailable');
   return access;
@@ -134,7 +135,10 @@ chrome.runtime.onInstalled.addListener(details=>{
 });
 chrome.runtime.onMessage.addListener((req,sender,respond)=>{
   if(!req || typeof req.action!=='string'||!req.action.startsWith('ws-backup:'))return;
-  if(sender.id!==chrome.runtime.id||sender.url!==chrome.runtime.getURL('popup.html')){respond({ok:false,error:'Backup requests must come from extension popup'});return false;}
+  const actionName=req.action.slice(10);
+  const popup=sender.url===chrome.runtime.getURL('popup.html');
+  const drivePage=sender.url===chrome.runtime.getURL('drive-connect.html')&&['status','connect','cloud-now'].includes(actionName);
+  if(sender.id!==chrome.runtime.id||(!popup&&!drivePage)){respond({ok:false,error:'Backup requests must come from an authorized extension page'});return false;}
   serial(async()=>{
     const action=req.action.slice(10);
     if(action==='status') return {config:await config(),state:(await chrome.storage.local.get(STATE))[STATE]||{},driveConfigured:await driveConfigured(),driveProvider:isEdgeOAuth()?'Edge Web OAuth':'Chrome Extension OAuth',redirectUri:isEdgeOAuth()?chrome.identity.getRedirectURL('drive-oauth'):null};
