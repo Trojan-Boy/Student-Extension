@@ -145,7 +145,9 @@ chrome.runtime.onMessage.addListener((req,sender,respond)=>{
     if(action==='local-now'){const result=await snapshot(await workspaceList(),{forceLocal:true,allowDrive:false});if(result.localError)throw new Error(result.localError);return result;}
     if(action==='local-auto'){await setConfig({localAuto:req.enabled===true});return {};}
     if(action==='connect'){
-      await token(true);await setConfig({driveAuto:true});await state({driveStatus:'Connected. Use Backup to Drive now or future workspace edits will sync.'});return {};
+      await state({driveStatus:'Opening Google sign-in…'});
+      try{await token(true);await setConfig({driveAuto:true});await state({driveStatus:'Connected. Use Backup to Drive now or future workspace edits will sync.'});return {};}
+      catch(e){await state({driveStatus:'Google sign-in failed: '+explain(e)});throw e;}
     }
     if(action==='disconnect'){if(isEdgeOAuth())await clearEdgeAccess();await setConfig({driveAuto:false});await state({driveStatus:'Drive sync disabled. Existing backups retained.'});return {};}
     if(action==='cloud-now'){if(!(await config()).driveAuto)throw new Error('Connect Drive first.');await cloudPush(WSB.make(await workspaceList()),await token(false));return {};}
