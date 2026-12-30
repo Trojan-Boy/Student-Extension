@@ -4,10 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Visual Scholar - Dashboard</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="popup.css">
+  <link rel="stylesheet" href="premium-popup.css">
 </head>
 <body>
   <div class="vs-popup-container">
@@ -15,22 +13,28 @@
     <!-- Mini Header -->
     <header class="vs-header">
       <div class="vs-brand">
-        <h1 class="vs-title">Visual Scholar</h1>
-        <p class="vs-subtitle">Dashboard</p>
+        <div class="vs-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4"/><rect x="8" y="8" width="8" height="8" rx="2"/><path d="M12 8v8"/></svg></div>
+        <div class="vs-brand-text"><h1 class="vs-title">Visual Scholar</h1><p class="vs-subtitle">Research workspace</p></div>
+        <span class="vs-version" id="vs-version">v1.7.0</span>
       </div>
+      <nav class="vs-nav" aria-label="Quick navigation">
+        <button type="button" data-jump="vs-split-section">Split &amp; search</button>
+        <button type="button" data-jump="vs-workspaces-section">Workspaces</button>
+        <button type="button" data-jump="vs-backup-section">Sync &amp; backup</button>
+      </nav>
     </header>
 
     <!-- Main Content -->
     <main class="vs-main">
       
       <!-- The primary action is real tab pairing, not screenshot capture. -->
-      <section class="vs-section vs-split-chooser" aria-labelledby="vs-split-title">
-        <h2 class="vs-section-title" id="vs-split-title">Split View</h2>
+      <section class="vs-section vs-split-chooser" id="vs-split-section" aria-labelledby="vs-split-title">
+        <div class="vs-split-heading"><h2 class="vs-section-title" id="vs-split-title">Split View</h2><span class="vs-split-tag">Pair open tabs</span></div>
         <div class="vs-current-tab">Current tab: <strong id="vs-current-tab">Loading…</strong></div>
         <label for="vs-split-select" class="vs-form-label">Split with</label>
         <select class="vs-form-input" id="vs-split-select"><option value="">Loading tabs…</option></select>
-        <button class="vs-action-card featured" id="vs-split-start" disabled>Split selected tab</button>
-        <button class="vs-btn-form-cancel" id="vs-split-windows" disabled>Side-by-side windows</button>
+        <div class="vs-split-actions"><button class="vs-action-card featured" id="vs-split-start" disabled>Split selected tab</button>
+        <button class="vs-btn-form-cancel" id="vs-split-windows" disabled>Side-by-side windows</button></div>
         <p id="vs-split-status" class="vs-backup-note" role="status" aria-live="polite" hidden></p>
       </section>
 
@@ -42,24 +46,25 @@
             <svg viewBox="0 0 24 24" width="16" height="16">
               <path fill="currentColor" d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-8 14H5V5h6v12zm8 0h-6V5h6v12z"/>
             </svg>
-            <span>Capture → Side</span>
+            <span>Side view</span>
           </button>
           
           <button class="vs-action-card" id="btn-new-tab" title="Search in new tab">
             <svg viewBox="0 0 24 24" width="16" height="16">
               <path fill="currentColor" d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/>
             </svg>
-            <span>Capture → Tab</span>
+            <span>New tab</span>
           </button>
           
           <button class="vs-action-card" id="btn-reading-pane" title="Search in reading page">
             <svg viewBox="0 0 24 24" width="16" height="16">
               <path fill="currentColor" d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10H7v-2h10v2zm0-4H7V7h10v2z"/>
             </svg>
-            <span>Capture → Reading</span>
+            <span>Reading</span>
           </button>
         </div>
 
+        <p id="vs-capture-status" class="vs-backup-note" role="status" aria-live="polite" hidden></p>
         <!-- PDF Canvas Trigger -->
         <button class="vs-action-card featured" id="btn-pdf-canvas" title="Open Study Canvas PDF Editor" style="border-color: rgba(59, 130, 246, 0.2); margin-top: 6px; width: 100%; flex-direction: row; justify-content: center; gap: 6px;">
           <svg viewBox="0 0 24 24" width="16" height="16" style="color: var(--accent-blue);">
@@ -92,7 +97,7 @@
       </section>
 
       <!-- Workspaces Section -->
-      <section class="vs-section">
+      <section class="vs-section" id="vs-workspaces-section">
         <div class="vs-section-header">
           <h2 class="vs-section-title">Workspaces</h2>
           <div class="vs-workspace-header-actions">
@@ -168,9 +173,8 @@
         </div>
       </section>
 
-      <p id="vs-capture-status" class="vs-backup-note" role="status" aria-live="polite" hidden></p>
       <!-- Persistent workspace backups -->
-      <section class="vs-section vs-backup-section">
+      <section class="vs-section vs-backup-section" id="vs-backup-section">
         <div class="vs-section-header"><h2 class="vs-section-title">Sync &amp; backup</h2></div>
 
         <label class="vs-backup-auto"><input id="ws-backup-auto" type="checkbox" checked> Auto backup</label>
@@ -228,6 +232,7 @@
   <script src="workspace-backup-core.js"></script>
   <script src="split-tabs-ui.js"></script>
   <script src="popup.js"></script>
+  <script src="popup-navigation.js"></script>
   <script src="workspace-backup-ui.js"></script>
 </body>
 </html>

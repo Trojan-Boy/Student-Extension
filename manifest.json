@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Visual Scholar - Smart Screenshot Search",
-  "version": "1.6.2",
+  "version": "1.7.0",
   "description": "Split existing tabs, capture and search on demand, and organize browser workspaces.",
   "permissions": [
     "activeTab",
