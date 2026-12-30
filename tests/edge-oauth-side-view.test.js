@@ -1,0 +1,22 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const root=path.resolve(__dirname,'..');const source=fs.readFileSync(path.join(root,'background.js'),'utf8');
+const sideCode=source.slice(source.indexOf('async function openSideResult('),source.indexOf('async function rememberCrop('));
+const captureCode=source.slice(source.indexOf('async function captureActiveTab('),source.indexOf('function showCaptureError('));
+let popupOptions,tabOptions,windowFail=false,injects=0,attempts=0,active='https://example.com/';
+const browser={windows:{async get(){return{width:1440,height:900,left:10,top:10};},async create(opts){if(windowFail)throw new Error('popup unavailable');popupOptions=opts;}},tabs:{async create(opts){tabOptions=opts;},async query(){return[{id:1,url:active}];},async sendMessage(){attempts++;if(attempts===1)throw new Error('stale content');return{success:true};}},scripting:{async insertCSS(){injects++;},async executeScript(){injects++;}}};
+const ctx=vm.createContext({chrome:browser,isAllowedUrl:()=>true,console});
+vm.runInContext(sideCode+'\n'+captureCode,ctx);
+(async()=>{
+ assert.equal((await ctx.openSideResult('https://example.com',{windowId:4})).mode,'side-window');assert.equal(popupOptions.type,'popup');assert.equal(popupOptions.left,816);
+ windowFail=true;assert.equal((await ctx.openSideResult('https://example.com',{windowId:4})).mode,'new-tab-fallback');assert.equal(tabOptions.url,'https://example.com');
+ assert.equal((await ctx.captureActiveTab()).success,true);assert.equal(injects,2);active='edge://extensions/';await assert.rejects(ctx.captureActiveTab(),/regular HTTP/);
+ const worker=fs.readFileSync(path.join(root,'workspace-backup-worker.js'),'utf8');
+ const authCode=worker.slice(worker.indexOf('const WS_EDGE_TOKEN='),worker.indexOf('async function request(url,access,options={})'));
+ const saved={};let mode='ok',authCalls=0,configReady=true;
+ const edge={identity:{getRedirectURL:()=> 'https://exampleid.chromiumapp.org/drive-oauth',async launchWebAuthFlow(opts){authCalls++;const p=new URL(opts.url).searchParams;assert.equal(p.get('response_type'),'token');assert.equal(p.get('scope'),'https://www.googleapis.com/auth/drive.file');const state=mode==='bad-state'?'wrong':p.get('state');const scope=mode==='bad-scope'?'wrong':'https://www.googleapis.com/auth/drive.file';const b=new URLSearchParams({state,scope,access_token:'mock-token',expires_in:'3600'});return (mode==='bad-origin'?'https://evil.example/callback':p.get('redirect_uri'))+'#'+b;}},storage:{session:{async set(o){Object.assign(saved,o);},async get(k){return{[k]:saved[k]};},async remove(k){delete saved[k];}}},permissions:{async contains(){return true;}},runtime:{getURL:p=>'chrome-extension://test/'+p,getManifest:()=>({})}};
+ const edgeCtx=vm.createContext({chrome:edge,navigator:{userAgent:'Mozilla Edg/140'},DRIVE_SCOPE:'https://www.googleapis.com/auth/drive.file',DRIVE_ORIGIN:'https://www.googleapis.com/*',URL,URLSearchParams,crypto:require('node:crypto').webcrypto,fetch:async()=>({ok:true,json:async()=>({edgeWebClientId:configReady?'public.apps.googleusercontent.com':''})})});
+ vm.runInContext(authCode,edgeCtx);
+ assert.equal(await edgeCtx.driveConfigured(),true);assert.equal(await edgeCtx.token(true),'mock-token');assert.equal(authCalls,1);assert.equal(await edgeCtx.token(false),'mock-token');assert.equal(authCalls,1);
+ await edgeCtx.clearEdgeAccess();mode='bad-state';await assert.rejects(edgeCtx.token(true),/state/);mode='bad-origin';await assert.rejects(edgeCtx.token(true),/redirect/);mode='bad-scope';await assert.rejects(edgeCtx.token(true),/permission/);configReady=false;await assert.rejects(edgeCtx.token(true),/setup required/);
+ console.log('Side window, fallback tab, capture recovery, blocked-page feedback, Edge OAuth state/origin/scope and session cache tests passed.');
+})().catch(e=>{console.error(e);process.exitCode=1});

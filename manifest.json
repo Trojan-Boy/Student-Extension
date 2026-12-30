@@ -1,15 +1,17 @@
 {
   "manifest_version": 3,
   "name": "Visual Scholar - Smart Screenshot Search",
-  "version": "1.3.0",
-  "description": "Capture screen and search instantly. Supports split views, reading tabs, and tab-grouped workspaces (Home, Study, Coding).",
+  "version": "1.6.0",
+  "description": "Split existing tabs, capture and search on demand, and organize browser workspaces.",
   "permissions": [
     "activeTab",
     "scripting",
     "storage",
     "sidePanel",
     "declarativeNetRequest",
-    "tabGroups"
+    "tabGroups",
+    "downloads",
+    "identity"
   ],
   "host_permissions": [
     "https://tmpfiles.org/*",
@@ -37,7 +39,8 @@
       "16": "icons/icon16.png",
       "48": "icons/icon48.png",
       "128": "icons/icon128.png"
-    }
+    },
+    "default_title": "Visual Scholar — Split View"
   },
   "icons": {
     "16": "icons/icon16.png",
@@ -64,15 +67,32 @@
         "icons/icon48.png",
         "icons/icon128.png"
       ],
-      "matches": ["<all_urls>"]
+      "matches": [
+        "<all_urls>"
+      ]
     }
   ],
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
-      "js": ["content.js"],
-      "css": ["content.css"],
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
       "run_at": "document_start"
     }
-  ]
+  ],
+  "optional_host_permissions": [
+    "https://www.googleapis.com/*"
+  ],
+  "oauth2": {
+    "scopes": [
+      "https://www.googleapis.com/auth/drive.file"
+    ],
+    "client_id": "520516972593-779a817tnm7th4g7p6cc9i26d7nfajd9.apps.googleusercontent.com"
+  }
 }

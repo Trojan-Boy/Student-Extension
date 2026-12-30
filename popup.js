@@ -46,6 +46,10 @@ document.addEventListener('DOMContentLoaded', () => {
   // Active Workspace Color Variable
   let selectedWsColor = 'blue';
 
+  const escapeHtml = value => String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const safeColor = value => ['grey','blue','red','yellow','green','pink','purple','cyan','orange'].includes(value) ? value : 'blue';
+  chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local' && changes.workspaces && changes.workspaces.oldValue!==undefined) loadWorkspaces();});
+
   // 1. Initialize settings, load workspaces & load history
   loadSettings();
   loadWorkspaces();
@@ -94,8 +98,14 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   function triggerCapture() {
-    chrome.runtime.sendMessage({ action: "trigger-capture" }, () => {
-      window.close(); // Close popup
+    chrome.runtime.sendMessage({ action: "trigger-capture" }, (response) => {
+      const error = chrome.runtime.lastError?.message || response?.error;
+      if (error || !response?.success) {
+        const status=document.getElementById('vs-capture-status');
+        if(status){status.textContent=error||'Capture could not start. Refresh the webpage and try again.';status.hidden=false;}
+        return;
+      }
+      window.close();
     });
   }
 
@@ -228,7 +238,7 @@ document.addEventListener('DOMContentLoaded', () => {
         row.className = 'vs-manage-link-row';
         
         row.innerHTML = `
-          <span class="vs-manage-link-url" title="${url}">${url}</span>
+          <span class="vs-manage-link-url" title="${escapeHtml(url)}">${escapeHtml(url)}</span>
           <button class="vs-manage-link-delete-btn" title="Remove link">&times;</button>
         `;
         
@@ -272,7 +282,7 @@ document.addEventListener('DOMContentLoaded', () => {
           
           list.forEach(ws => {
             const wsBtn = document.createElement('button');
-            wsBtn.className = `vs-add-site-btn vs-ws-${ws.color}`;
+            wsBtn.className = `vs-add-site-btn vs-ws-${safeColor(ws.color)}`;
             wsBtn.textContent = ws.name;
             
             wsBtn.addEventListener('click', () => {
@@ -439,8 +449,8 @@ document.addEventListener('DOMContentLoaded', () => {
         wsContainer.setAttribute('data-id', ws.id);
         
         wsContainer.innerHTML = `
-          <button class="vs-workspace-btn vs-ws-${ws.color}" title="Launch Workspace Group">
-            <span>${ws.name}</span>
+          <button class="vs-workspace-btn vs-ws-${safeColor(ws.color)}" title="Launch Workspace Group">
+            <span>${escapeHtml(ws.name)}</span>
           </button>
           <button class="vs-workspace-btn-delete" title="Delete Workspace">&times;</button>
         `;
@@ -633,7 +643,7 @@ document.addEventListener('DOMContentLoaded', () => {
           groupDiv.innerHTML = `
             <button class="vs-workspace-btn vs-ws-${wsColor}" title="Switch focus to this tab group">
               <span class="vs-group-dot" style="background-color: ${group.color || '#3b82f6'};"></span>
-              <span>${group.title || 'Group'}</span>
+              <span>${escapeHtml(group.title || 'Group')}</span>
             </button>
             <button class="vs-workspace-btn-save-group" title="Save this group permanently">
               <svg viewBox="0 0 24 24" width="10" height="10">

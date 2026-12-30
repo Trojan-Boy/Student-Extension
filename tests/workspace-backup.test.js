@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict');
+const B=require('../workspace-backup-core.js');
+const sample=[{id:'a',name:'Coding',color:'purple',urls:['https://example.com','https://example.com/']},{id:'b',name:'Study',color:'green',urls:['https://example.org']}];
+const backup=B.make(sample,'2026-12-30T00:00:00.000Z');
+assert.equal(B.summary(B.parse(JSON.stringify(backup)).workspaces).links,2);
+assert.equal(B.filename(backup).startsWith('workspaces-'),true);
+assert.deepEqual(B.merge(sample,[{id:'a',name:'Coding',color:'blue',urls:['https://example.net']}])[0].urls,['https://example.com/','https://example.net/']);
+assert.equal(B.merge(sample,[{id:'c',name:'Another',color:'blue',urls:[]}]).length,3);
+assert.throws(()=>B.parse(JSON.stringify({format:'other',version:1})));
+assert.throws(()=>B.make([{id:'q',name:'bad',color:'blue',urls:['javascript:alert(1)']}]));
+assert.throws(()=>B.make([{id:'q',name:'bad',color:'blue',urls:['https://user:pass@example.com']}]));
+assert.throws(()=>B.make([sample[0],sample[0]]));
+assert.equal(B.parse(JSON.stringify(sample)).workspaces.length,2);
+assert.equal(B.make([{id:'x',name:'<img src=x>',color:'invalid',urls:[]}]).workspaces[0].color,'blue');
+console.log('Workspace backup schema/round-trip/merge/validation tests passed');

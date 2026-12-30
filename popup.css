@@ -758,3 +758,17 @@ body {
 #btn-pdf-canvas:hover svg {
   animation: vs-lens-focus 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards;
 }
+
+/* Workspace backup panel */
+.vs-backup-note{font-size:11px;line-height:1.5;color:var(--text-secondary,#a5b4c8);margin:6px 0;overflow-wrap:anywhere}.vs-backup-badge{font-size:10px;color:#86efac;font-weight:600}.vs-backup-row{display:flex;align-items:center;gap:6px;margin:7px 0}.vs-backup-row>button,.vs-backup-row>.vs-backup-import{flex:1;min-width:0;min-height:32px;text-align:center}.vs-backup-auto{display:flex;align-items:center;gap:6px;font-size:11px;margin:8px 0}.vs-backup-import{position:relative;display:flex;align-items:center;justify-content:center;border:1px solid #64748b;border-radius:6px;font-size:11px;cursor:pointer;overflow:hidden}.vs-backup-import input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}.vs-backup-import:focus-within{outline:2px solid #38bdf8}.vs-backup-drive-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-top:12px}.vs-backup-drive-head span{font-size:10px;color:#94a3b8}.vs-backup-preview{border:1px solid #64748b;border-radius:8px;padding:8px;font-size:11px}.vs-backup-preview[hidden],#ws-drive-setup[hidden]{display:none!important}.vs-backup-section button:disabled{opacity:.45;cursor:not-allowed}
+
+.vs-backup-note:empty{display:none;} #vs-capture-status:not([hidden]){padding:8px 10px;color:#fca5a5;border:1px solid #9f1239;border-radius:6px;margin:8px;overflow-wrap:anywhere;}
+
+/* Default split chooser */
+.vs-split-chooser { background: rgba(59,130,246,.055); border:1px solid rgba(59,130,246,.2); padding:12px; border-radius:12px; }
+.vs-split-chooser .vs-section-title { color:#93c5fd; }
+.vs-current-tab { font-size:11px; color:#94a3b8; display:flex; gap:5px; align-items:center; min-width:0; }
+.vs-current-tab strong { color:#e2e8f0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+.vs-split-chooser select { width:100%; color-scheme:dark; }
+.vs-split-chooser button:disabled { opacity:.45; cursor:not-allowed; transform:none; }
+.vs-split-chooser [hidden] { display:none!important; }

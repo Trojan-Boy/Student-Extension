@@ -1,3 +1,14 @@
+// A user-visible fallback if a search provider cannot accept an automated upload.
+function showCropActions(dataUrl,form,engine){
+ const container=document.createElement('div');
+ container.style.cssText='display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:16px auto;max-width:360px';
+ const mk=(tag,label)=>{const e=document.createElement(tag);e.textContent=label;e.style.cssText='background:#1f2937;color:#fff;border:1px solid #64748b;padding:10px 12px;border-radius:8px;font:600 13px system-ui;text-decoration:none;cursor:pointer';return e;};
+ const retry=mk('button','Search image');retry.type='button';retry.addEventListener('click',()=>form.submit());container.appendChild(retry);
+ const download=mk('a','Download crop');download.href=dataUrl;download.download='visual-scholar-crop.png';container.appendChild(download);
+ const provider=mk('a','Open search provider');provider.href=engine==='yandex'?'https://yandex.com/images/':'https://lens.google.com/';provider.target='_blank';provider.rel='noopener noreferrer';container.appendChild(provider);
+ document.body.appendChild(container);
+}
+
 // search.js - Local dynamic form uploader
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -68,9 +79,10 @@ document.addEventListener('DOMContentLoaded', () => {
           form.appendChild(fileInput);
         }
         
-        // Wait 300ms to let transition animation render, then submit the form POST navigation
+        showCropActions(dataUrl,form,engine);
+        // Try top-level search; manual controls remain if it does not navigate.
         setTimeout(() => {
-          form.submit();
+          try{form.submit();}catch{statusText.textContent='Automatic search could not start. Use Search image or download the crop.';}
         }, 300);
         
       } catch (err) {

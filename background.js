@@ -1,3 +1,4 @@
+importScripts('workspace-backup-worker.js', 'split-tabs.js');
 // Visual Scholar - Background Service Worker (Manifest V3)
 
 const isAllowedUrl = (url) => {
@@ -12,75 +13,67 @@ const isAllowedUrl = (url) => {
 // Global memory transit variable for full-res screenshot (prevents browser disk write)
 let tempCroppedImage = null;
 
-function captureActiveTab() {
-  chrome.tabs.query({ active: true, currentWindow: true }, function (tabs) {
-    const activeTab = tabs[0];
-    if (!activeTab || !isAllowedUrl(activeTab.url)) {
-      console.warn("Visual Scholar cannot run on this page.");
-      return;
-    }
-    
-    // Check if script is already loaded
-    chrome.scripting.executeScript({
-      target: { tabId: activeTab.id },
-      func: () => typeof window.__visualScholarLoaded !== 'undefined'
-    }).then((results) => {
-      const isLoaded = results[0]?.result;
-      if (!isLoaded) {
-        // Inject CSS first
-        chrome.scripting.insertCSS({
-          target: { tabId: activeTab.id },
-          files: ["content.css"]
-        }).then(() => {
-          // Inject JS
-          chrome.scripting.executeScript({
-            target: { tabId: activeTab.id },
-            files: ["content.js"]
-          }).then(() => {
-            // Start the selection overlay
-            chrome.tabs.sendMessage(activeTab.id, { action: "start-capture" });
-          }).catch(err => console.error("Error executing content JS:", err));
-        }).catch(err => console.error("Error inserting content CSS:", err));
-      } else {
-        // Already loaded, just message to start
-        chrome.tabs.sendMessage(activeTab.id, { action: "start-capture" }).catch(err => {
-          console.warn("Context invalidated, re-injecting content script...", err);
-          injectAndStart(activeTab.id);
-        });
-      }
-    }).catch((err) => {
-      console.error("Script injection check failed:", err);
-      // Fallback: try injecting directly
-      injectAndStart(activeTab.id);
-    });
-  });
+// Use top-level side result window rather than depending on third-party iframe framing.
+async function openSideResult(url, sourceTab) {
+  try {
+    let bounds;
+    try { if(sourceTab?.windowId!==undefined) bounds=await chrome.windows.get(sourceTab.windowId); } catch {}
+    const width=Math.max(380,Math.min(700,Math.round((bounds?.width||1200)*0.44)));
+    const height=Math.max(500,Math.min(1000,bounds?.height||850));
+    const options={url,type:'popup',focused:true,width,height};
+    if(Number.isFinite(bounds?.left)&&Number.isFinite(bounds?.width))options.left=Math.round(bounds.left+bounds.width-width);
+    if(Number.isFinite(bounds?.top))options.top=Math.round(bounds.top);
+    await chrome.windows.create(options);
+    return {success:true,mode:'side-window'};
+  } catch {
+    await chrome.tabs.create({url});
+    return {success:true,mode:'new-tab-fallback'};
+  }
+}
+async function rememberCrop(image){
+  tempCroppedImage=image;
+  try{if(chrome.storage.session)await chrome.storage.session.set({visualScholarPendingCrop:{dataUrl:image,expires:Date.now()+180000}});}catch{/* memory fallback, no persistent storage */}
+}
+async function consumeCrop(){
+  let dataUrl=tempCroppedImage;tempCroppedImage=null;
+  try{if(chrome.storage.session){const saved=(await chrome.storage.session.get('visualScholarPendingCrop')).visualScholarPendingCrop;if(!dataUrl&&saved?.expires>Date.now())dataUrl=saved.dataUrl;await chrome.storage.session.remove('visualScholarPendingCrop');}}catch{}
+  return dataUrl;
 }
 
-function injectAndStart(tabId) {
-  chrome.scripting.insertCSS({
-    target: { tabId: tabId },
-    files: ["content.css"]
-  }).then(() => {
-    chrome.scripting.executeScript({
-      target: { tabId: tabId },
-      files: ["content.js"]
-    }).then(() => {
-      chrome.tabs.sendMessage(tabId, { action: "start-capture" });
-    }).catch(err => console.error("Error in re-injection JS:", err));
-  }).catch(err => console.error("Error in re-injection CSS:", err));
+async function captureActiveTab() {
+  const [activeTab] = await chrome.tabs.query({active:true,currentWindow:true});
+  if (!activeTab?.id || !activeTab.url || !/^https?:\/\//i.test(activeTab.url) || !isAllowedUrl(activeTab.url)) {
+    throw new Error("Open a regular HTTP(S) website before capturing. Browser settings, extension pages, and new-tab pages cannot be captured.");
+  }
+  const tabId=activeTab.id;
+  try {
+    const response=await chrome.tabs.sendMessage(tabId,{action:"start-capture"});
+    if(response?.success)return response;
+  } catch {/* Existing injected script may not be ready after an extension reload. */}
+  try {
+    await chrome.scripting.insertCSS({target:{tabId},files:["content.css"]});
+    await chrome.scripting.executeScript({target:{tabId},files:["content.js"]});
+    const response=await chrome.tabs.sendMessage(tabId,{action:"start-capture"});
+    if(!response?.success)throw new Error("Capture script did not respond.");
+    return response;
+  } catch {
+    throw new Error("Capture is unavailable on this page. Refresh this website after reloading Visual Scholar, then retry on a regular webpage.");
+  }
+}
+
+function showCaptureError(error){
+  console.warn("Visual Scholar:",error.message);
+  if(chrome.action?.setBadgeText){chrome.action.setBadgeText({text:"!"}).catch(()=>{});}
 }
 
 // Listen for the command shortcut (Alt+I)
 chrome.commands.onCommand.addListener((command) => {
   if (command === "take-screenshot") {
-    captureActiveTab();
+    captureActiveTab().catch(showCaptureError);
   }
 });
 
-// Listen for extension action click (icon click)
-chrome.action.onClicked.addListener((tab) => {
-  captureActiveTab();
-});
+// The action opens popup.html (tab chooser); capture is explicit only.
 
 // Helper function: Convert dataURL to Blob in service worker
 function dataURLtoBlob(dataurl) {
@@ -189,12 +182,15 @@ function saveToHistory(thumbnailUrl, engine, searchUrl) {
 
 // Message listener
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-  if (request.action === "trigger-capture") {
-    captureActiveTab();
-    sendResponse({ success: true });
-    return false;
+  if (request.action === "split-existing-tabs") {
+    if (sender.url !== chrome.runtime.getURL("popup.html")) { sendResponse({error:"Open the extension popup to split tabs."}); return; }
+    VisualScholarSplitTabs.pair(request.sourceId, request.targetId, request.mode).then(sendResponse).catch(error=>sendResponse({error:error.message}));
+    return true;
   }
-
+    if (request.action === "trigger-capture") {
+    captureActiveTab().then(()=>sendResponse({success:true})).catch(error=>sendResponse({error:error.message}));
+    return true;
+  }
   if (request.action === "trigger-copy-picker") {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       const activeTab = tabs[0];
@@ -265,13 +261,13 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   }
   
   if (request.action === "process-cropped-image") {
-    chrome.storage.local.get(['searchEngine', 'displayMode'], function(result) {
+    chrome.storage.local.get(['searchEngine', 'displayMode'], async function(result) {
       const engine = result.searchEngine || 'google-lens';
       const mode = result.displayMode || 'new-tab';
       
       // I. GOOGLE LENS / YANDEX (Uses Local Form POST)
       if (engine === 'google-lens' || engine === 'yandex') {
-        tempCroppedImage = request.croppedDataUrl;
+        await rememberCrop(request.croppedDataUrl);
         
         let dummySearchUrl = '';
         if (engine === 'yandex') {
@@ -284,11 +280,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         saveToHistory(request.thumbnailDataUrl, engine, dummySearchUrl);
 
         if (mode === 'side-panel') {
-          // Send message to the tab to open custom split view directly inside page DOM
-          chrome.tabs.sendMessage(sender.tab.id, { 
-            action: "open-custom-split", 
-            engine: engine 
-          });
+          try { await openSideResult(chrome.runtime.getURL('search.html'), sender.tab); } catch (e) { sendResponse({error: e.message}); return; }
         } else if (mode === 'reading-pane') {
           chrome.tabs.create({ url: chrome.runtime.getURL('reading.html') });
         } else {
@@ -301,7 +293,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       // II. BING / TINEYE (Requires public URL upload)
       else {
         uploadImage(request.croppedDataUrl)
-          .then(directUrl => {
+          .then(async directUrl => {
             let searchUrl = '';
             if (engine === 'tineye') {
               searchUrl = `https://tineye.com/search?url=${encodeURIComponent(directUrl)}`;
@@ -314,12 +306,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
             saveToHistory(request.thumbnailDataUrl, engine, searchUrl);
 
             if (mode === 'side-panel') {
-              // Send message to the tab to open custom split view directly inside page DOM
-              chrome.tabs.sendMessage(sender.tab.id, {
-                action: "open-custom-split",
-                url: searchUrl,
-                engine: engine
-              });
+              return openSideResult(searchUrl, sender.tab).then(()=>sendResponse({success:true}));
             } else if (mode === 'reading-pane') {
               chrome.storage.local.set({ sidePanelUrl: searchUrl }, () => {
                 chrome.tabs.create({ url: chrome.runtime.getURL('reading.html') });
@@ -341,10 +328,9 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   }
   
   if (request.action === "get-temp-image") {
-    // Deliver the full-res cropped image and IMMEDIATELY release from service worker memory
-    sendResponse({ croppedDataUrl: tempCroppedImage });
-    tempCroppedImage = null; // Mark for garbage collection
-    return false;
+    if (!sender.url?.startsWith(chrome.runtime.getURL(''))) { sendResponse({croppedDataUrl:null}); return false; }
+    consumeCrop().then(croppedDataUrl=>sendResponse({croppedDataUrl})).catch(()=>sendResponse({croppedDataUrl:null}));
+    return true;
   }
 
   if (request.action === "launch-workspace") {

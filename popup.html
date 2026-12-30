@@ -23,29 +23,40 @@
     <!-- Main Content -->
     <main class="vs-main">
       
-      <!-- Minimalist Capture Triggers Row -->
+      <!-- The primary action is real tab pairing, not screenshot capture. -->
+      <section class="vs-section vs-split-chooser" aria-labelledby="vs-split-title">
+        <h2 class="vs-section-title" id="vs-split-title">Split View</h2>
+        <div class="vs-current-tab">Current tab: <strong id="vs-current-tab">Loading…</strong></div>
+        <label for="vs-split-select" class="vs-form-label">Split with</label>
+        <select class="vs-form-input" id="vs-split-select"><option value="">Loading tabs…</option></select>
+        <button class="vs-action-card featured" id="vs-split-start" disabled>Split selected tab</button>
+        <button class="vs-btn-form-cancel" id="vs-split-windows" disabled>Side-by-side windows</button>
+        <p id="vs-split-status" class="vs-backup-note" role="status" aria-live="polite" hidden></p>
+      </section>
+
+      <!-- Explicit capture actions -->
       <section class="vs-section">
-        <h2 class="vs-section-title">Screen Capture</h2>
+        <h2 class="vs-section-title">Screenshot &amp; visual search</h2>
         <div class="vs-capture-row">
-          <button class="vs-action-card" id="btn-split-view" title="Split view search sideways">
+          <button class="vs-action-card" id="btn-split-view" title="Open search in a separate side result window">
             <svg viewBox="0 0 24 24" width="16" height="16">
               <path fill="currentColor" d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-8 14H5V5h6v12zm8 0h-6V5h6v12z"/>
             </svg>
-            <span>Split View</span>
+            <span>Capture → Side</span>
           </button>
           
           <button class="vs-action-card" id="btn-new-tab" title="Search in new tab">
             <svg viewBox="0 0 24 24" width="16" height="16">
               <path fill="currentColor" d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/>
             </svg>
-            <span>New Tab</span>
+            <span>Capture → Tab</span>
           </button>
           
           <button class="vs-action-card" id="btn-reading-pane" title="Search in reading page">
             <svg viewBox="0 0 24 24" width="16" height="16">
               <path fill="currentColor" d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10H7v-2h10v2zm0-4H7V7h10v2z"/>
             </svg>
-            <span>Reading</span>
+            <span>Capture → Reading</span>
           </button>
         </div>
 
@@ -157,6 +168,22 @@
         </div>
       </section>
 
+      <p id="vs-capture-status" class="vs-backup-note" role="status" aria-live="polite" hidden></p>
+      <!-- Persistent workspace backups -->
+      <section class="vs-section vs-backup-section">
+        <div class="vs-section-header"><h2 class="vs-section-title">Sync &amp; backup</h2></div>
+
+        <label class="vs-backup-auto"><input id="ws-backup-auto" type="checkbox" checked> Auto backup</label>
+        <div class="vs-backup-row"><button id="ws-local-now" class="vs-btn-form-save">Download backup</button><label class="vs-backup-import">Restore JSON<input id="ws-backup-file" type="file" accept=".json,application/json"></label></div>
+        <p class="vs-backup-note" id="ws-backup-local-state">Checking local backup…</p>
+        <div class="vs-backup-drive-head"><strong>Google Drive</strong><span id="ws-drive-connected">Not connected</span></div>
+        <p class="vs-backup-note" id="ws-drive-setup" hidden>One-time OAuth client ID setup needed; see BACKUP_SETUP.md. Local backups are independent.</p>
+        <div class="vs-backup-row"><button id="ws-drive-login" class="vs-btn-form-cancel">Connect Drive</button><button id="ws-drive-now" class="vs-btn-form-save">Backup to Drive</button></div>
+        <div class="vs-backup-row"><button id="ws-drive-restore" class="vs-btn-form-cancel">Restore latest</button><button id="ws-drive-off" class="vs-btn-form-cancel">Disable sync</button></div>
+        <p class="vs-backup-note" id="ws-backup-drive-state"></p>
+        <div class="vs-backup-preview" id="ws-backup-preview" hidden><strong id="ws-backup-preview-label"></strong><div class="vs-backup-row"><button id="ws-restore-merge" class="vs-btn-form-save">Merge</button><button id="ws-restore-replace" class="vs-btn-form-cancel">Replace</button><button id="ws-restore-cancel" class="vs-btn-form-cancel">Cancel</button></div></div>
+        <p id="ws-backup-status" class="vs-backup-note" role="status" aria-live="polite"></p>
+      </section>
       <!-- Element Copier Section -->
       <section class="vs-section">
         <div class="vs-section-header">
@@ -198,6 +225,9 @@
     </footer>
 
   </div>
+  <script src="workspace-backup-core.js"></script>
+  <script src="split-tabs-ui.js"></script>
   <script src="popup.js"></script>
+  <script src="workspace-backup-ui.js"></script>
 </body>
 </html>

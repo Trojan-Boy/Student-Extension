@@ -16,21 +16,22 @@ A powerful, premium minimalist Chrome Extension (Manifest V3) designed for stude
 
 ## 📖 How to Use the Extension
 
-### 1. Screen Capture & Visual Search
+### 1. Split View and Screen Capture
+
+Click the toolbar icon to see the active tab and select another open tab. Use **Split selected tab** on browsers supporting the native Tabs Split View API (Chrome 155+); alternatively use **Side-by-side windows**, which moves the chosen ungrouped, unpinned tab into its own normal browser window and tiles both windows. Existing tab pages are not duplicated or captured. A separate screenshot section remains below the chooser.
+
+### Screenshot & Visual Search
 Capture any portion of your active webpage to search for it instantly.
 
 - **Step 1: Set Search Engine**  
   Open the extension popup and choose your visual search engine (options: **Lens** (default), **Bing**, **Yandex**, or **TinEye**).
 - **Step 2: Trigger Capture**  
-  - Press `Alt + I` on your keyboard, OR open the popup and click **Split View**, **New Tab**, or **Reading**.
+  - Press `Alt + I` on your keyboard, OR open the popup and click **Capture → Side**, **Capture → Tab**, or **Capture → Reading**.
   - A dark glass mask will cover your webpage, changing your cursor to a crosshair.
 - **Step 3: Crop Selection**  
   - Click and drag your mouse over the area of the page you want to capture.
   - Release the click. The extension will automatically crop the screen and load the search results.
-- **Step 4: View and Adjust (If in Split View)**  
-  - If **Split View** is chosen, a resizable search panel will slide open inside the page.
-  - **Resize**: Hover your mouse over the inner border and drag to expand or shrink the split window.
-  - **Reposition**: Click the positioning buttons at the top of the side panel to anchor it to the **Left (L)**, **Right (R)**, **Top (T)**, or **Bottom (B)** margins.
+- **Step 4: View results**: Capture → Side opens a separate result window (or a new tab on failure); Capture → Tab opens a normal tab. Capture → Reading opens the reading page.
 
 ---
 
@@ -96,3 +97,7 @@ Open a quick drawing canvas to review and write on PDF materials.
 
 - Click **Open PDF Canvas Editor** on the dashboard.
 - A new browser tab will load **[Study Canvas](https://study-canvas.vercel.app/)** where you can drag & drop, draw, and annotate PDFs.
+
+
+## Durable workspace backups (v1.4)
+See [BACKUP_SETUP.md](BACKUP_SETUP.md) for local snapshots, restore, optional Google Drive and OAuth setup.
